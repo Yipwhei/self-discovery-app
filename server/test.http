@@ -1,0 +1,38 @@
+### 1. 登入拿 Token
+POST http://localhost:3001/api/auth/login
+Content-Type: application/json
+
+{
+  "nickname": "學生小明",
+  "password": "password123"
+}
+
+### 2. 建立新旅程 (把上一步的 token 貼在下面)
+@token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+
+POST http://localhost:3001/api/journeys
+Authorization: Bearer {{token}}
+
+### 3. 提交情緒溫度計結果
+POST http://localhost:3001/api/journeys/你的旅程ID/result
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "gameType": "emotionThermometer",
+  "data": { "score": 8, "color": "red", "reason": "考試壓力大" }
+}
+
+### 4. 提交動物島結果
+POST http://localhost:3001/api/journeys/你的旅程ID/result
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "gameType": "animalIsland",
+  "data": { "order": ["lion", "owl", "chameleon", "monkey", "turtle"] }
+}
+
+### 5. 完成並生成報告
+POST http://localhost:3001/api/journeys/你的旅程ID/complete
+Authorization: Bearer {{token}}

@@ -1,0 +1,58 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+enum Role {
+  STUDENT
+  TEACHER
+  ADMIN
+}
+
+enum UserStatus {
+  PENDING
+  ACTIVE
+  INACTIVE
+  REJECTED
+}
+
+model User {
+  id        String   @id @default(cuid())
+  nickname  String   @unique
+  password  String   // bcrypt hash
+  role      Role     @default(STUDENT)
+  status    UserStatus @default(ACTIVE)   // 新增
+  classId       String?
+  class         Class?    @relation("StudentClass", fields: [classId], references: [id])
+  taughtClasses Class[]   @relation("TeacherClass")
+  journeys      Journey[]
+  createdAt DateTime @default(now())
+}
+
+model Class {
+  id        String   @id @default(cuid())
+  name      String
+  teacherId String?
+  teacher   User?    @relation("TeacherClass", fields: [teacherId], references: [id])
+  students  User[]   @relation("StudentClass")
+}
+
+model Journey {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  status    String   @default("IN_PROGRESS") // IN_PROGRESS / COMPLETED
+  results   Json     @default("{}")          // 存放各遊戲的輸入
+  report    Json?                            // 生成的分析報告
+  createdAt DateTime @default(now())
+}
