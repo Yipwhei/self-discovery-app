@@ -2,72 +2,83 @@
 import { useEffect, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { api } from '../api/client'
-import { Radar, RadarChart, PolarGrid, PolarAngleAxis, BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts'
+import { Radar, RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts'
 
 export default function ReportPage() {
     const { id } = useParams()
     const [report, setReport] = useState<any>(null)
+    const [loading, setLoading] = useState(true)
 
     useEffect(() => {
-        // 這裡我們直接沿用歷史紀錄 API 來抓取
-        api.get('/journeys/history').then(res => {
-            const current = res.data.find((j: any) => j.id === id)
-            if (current) setReport(current.report)
-        })
+        // ✅ 改用專屬的單一旅程 API，不用抓全部再 filter
+        api.get(`/journeys/${id}`)
+            .then(res => {
+                setReport(res.data.report)
+            })
+            .catch(err => {
+                console.error('載入報告失敗', err)
+            })
+            .finally(() => setLoading(false))
     }, [id])
 
-    if (!report) return <div style={{ textAlign: 'center', marginTop: 50 }}>載入報告中...</div>
+    if (loading) return <div style={{ textAlign: 'center', marginTop: 50 }}>載入報告中...</div>
+    if (!report) return <div style={{ textAlign: 'center', marginTop: 50, color: 'red' }}>找不到報告資料</div>
 
-    // 準備雷達圖資料（假資料示意，可根據你的性格特質擴充）
-    const radarData = [
-        { subject: '力量', A: report.personality === '力量與領導' ? 90 : 40 },
-        { subject: '安全感', A: report.personality === '安全感與慢活' ? 90 : 50 },
-        { subject: '適應力', A: report.personality === '適應與社交' ? 90 : 60 },
-        { subject: '好奇心', A: report.personality === '玩樂與好奇' ? 90 : 70 },
-        { subject: '思考力', A: report.personality === '思考與觀察' ? 90 : 80 },
-    ]
+    // ✅ 優先從 mindEscape 子物件讀取圖表數據，若無則往最外層找 (相容舊版結構)
+    const mindData = report.mindEscape || report
 
-    // 準備長條圖資料
-    const barData = [
-        { name: '情緒溫度', value: report.emotion.score },
-        { name: '壓力指數', value: report.stressLevel === 'HIGH' ? 9 : report.stressLevel === 'MEDIUM' ? 6 : 3 },
+    const radarData = mindData.radarData || [
+        { subject: '力量', A: 20 }, { subject: '安全感', A: 20 },
+        { subject: '適應力', A: 20 }, { subject: '好奇心', A: 20 }, { subject: '思考力', A: 20 }
     ]
+    const barData = mindData.barData || [
+        { name: '情緒溫度', value: 50 }, { name: '壓力指數', value: 50 }
+    ]
+    const summaryText = mindData.summaryText || report.summaryText || '狀態綜合評估'
+    const topTraitsText = report.topTraits?.length ? report.topTraits.join('、') : '未知'
 
     return (
         <div style={{ maxWidth: 800, margin: '50px auto', padding: 20 }}>
             <h1>你的專屬自我認識報告</h1>
-            <p style={{ color: 'gray', fontSize: 14 }}>{report.disclaimer}</p>
+            <p style={{ color: 'gray', fontSize: 14 }}>{report.disclaimer || '此結果僅供自我認識參考，非心理診斷工具。'}</p>
 
-            <div style={{ display: 'flex', gap: 20, marginTop: 30 }}>
-                <div style={{ flex: 1, border: '1px solid #ccc', padding: 20, borderRadius: 8 }}>
-                    <h3>性格特質傾向</h3>
+            <div style={{ display: 'flex', gap: 20, marginTop: 30, flexWrap: 'wrap' }}>
+                {/* 左側：五大特質雷達圖 */}
+                <div style={{ flex: 1, minWidth: 300, border: '1px solid #ccc', padding: 20, borderRadius: 8 }}>
+                    <h3>五大特質傾向</h3>
                     <ResponsiveContainer width="100%" height={250}>
                         <RadarChart data={radarData}>
                             <PolarGrid />
                             <PolarAngleAxis dataKey="subject" />
+                            <PolarRadiusAxis domain={[0, 100]} tick={false} axisLine={false} />
                             <Radar dataKey="A" stroke="#8884d8" fill="#8884d8" fillOpacity={0.6} />
                         </RadarChart>
                     </ResponsiveContainer>
-                    <p style={{ textAlign: 'center' }}>代表特質：{report.personality}</p>
+                    <p style={{ textAlign: 'center', fontWeight: 'bold' }}>
+                        代表特質：{topTraitsText}
+                    </p>
                 </div>
 
-                <div style={{ flex: 1, border: '1px solid #ccc', padding: 20, borderRadius: 8 }}>
+                {/* 右側：情緒與壓力狀態 */}
+                <div style={{ flex: 1, minWidth: 300, border: '1px solid #ccc', padding: 20, borderRadius: 8 }}>
                     <h3>情緒與壓力狀態</h3>
                     <ResponsiveContainer width="100%" height={250}>
                         <BarChart data={barData}>
                             <XAxis dataKey="name" />
-                            <YAxis />
+                            <YAxis domain={[0, 100]} />
                             <Tooltip />
                             <Bar dataKey="value" fill="#82ca9d" />
                         </BarChart>
                     </ResponsiveContainer>
-                    <p style={{ textAlign: 'center' }}>MBTI 傾向：{report.mbtiTendency}</p>
+                    <p style={{ textAlign: 'center', fontWeight: 'bold' }}>
+                        {summaryText}
+                    </p>
                 </div>
             </div>
 
             <div style={{ marginTop: 30, textAlign: 'center' }}>
                 <Link to="/">
-                    <button style={{ padding: 10, fontSize: 16 }}>回首頁</button>
+                    <button style={{ padding: '10px 24px', fontSize: 16, cursor: 'pointer' }}>回首頁</button>
                 </Link>
             </div>
         </div>
