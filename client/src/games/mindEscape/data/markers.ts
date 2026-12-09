@@ -1,3 +1,4 @@
+// data/markers.ts
 import type { MarkerCode, MarkerMeta } from '../types';
 
 export const markers: Record<MarkerCode, MarkerMeta> = {
@@ -16,4 +17,9 @@ export const markers: Record<MarkerCode, MarkerMeta> = {
     persist: { code: 'persist', label: '堅持型', dimension: 'selfCare', icon: '🔥', color: '#d35400' },
     regulate: { code: 'regulate', label: '調節型', dimension: 'selfCare', icon: '🌙', color: '#34495e' },
     avoid: { code: 'avoid', label: '逃避型', dimension: 'selfCare', icon: '📱', color: '#bdc3c7' },
+
+    // 新增：白紙劇情需要的同理、信任、力量
+    empathy: { code: 'empathy', label: '同理型', dimension: 'interpersonal', icon: '💗', color: '#db2777' },
+    trust: { code: 'trust', label: '信任型', dimension: 'conflict', icon: '🫱', color: '#0d9488' },
+    strength: { code: 'strength', label: '力量型', dimension: 'conflict', icon: '💪', color: '#dc2626' },
 };

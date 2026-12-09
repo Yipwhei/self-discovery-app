@@ -1,25 +1,39 @@
 // steps/RecordCardStep.tsx
 import type { ChoiceRecord } from '../types';
 import { markers } from '../data/markers';
-import { scenarios } from '../data/scenarios';
+import { storyNodes } from '../data/storyNodes';
 import { getReportData } from '../data/feedback';
 
 interface Props {
     choices: ChoiceRecord[];
-    total: number;
+    endingId: string | null;
     onNext: () => void;
+    /** 儲存中：按鈕顯示 loading 並禁用 */
+    saving?: boolean;
 }
 
-export default function RecordCardStep({ choices, onNext }: Props) {
-    const scenarioMap = new Map(scenarios.map((s) => [s.id, s]));
+export default function RecordCardStep({ choices, endingId, onNext, saving = false }: Props) {
     const report = getReportData(choices);
+
+    const getEndingInfo = (id: string | null) => {
+        switch (id) {
+            case 'good':
+                return { title: '🌟 完美逃脫', color: '#4f46e5', desc: '你找到了出口，也找到了自己。' };
+            case 'bad':
+                return { title: '🌑 無盡輪迴', color: '#374151', desc: '你雖然逃出了建築，卻似乎還留在原地。' };
+            default:
+                return { title: '你的專屬自我認識報告', color: '#111827', desc: '此結果僅供自我認識參考，非心理診斷工具。' };
+        }
+    };
+    const endingInfo = getEndingInfo(endingId);
 
     // 繪製雷達圖的輔助函式
     const renderRadarChart = () => {
         const cx = 150, cy = 130, r = 90;
+
         const points = report.radarData.map((d, i) => {
             const angle = (Math.PI * 2 * i) / report.radarData.length - Math.PI / 2;
-            const ratio = d.A / d.fullMark;
+            const ratio = Math.min(1, d.A / d.fullMark);
             return `${cx + r * ratio * Math.cos(angle)},${cy + r * ratio * Math.sin(angle)}`;
         }).join(' ');
 
@@ -29,10 +43,8 @@ export default function RecordCardStep({ choices, onNext }: Props) {
         }).join(' ');
 
         return (
-            <svg width="300" height="260" viewBox="0 0 300 260">
-                {/* 背景五邊形 */}
+            <svg width="300" height="260" viewBox="0 0 300 260" style={{ maxWidth: '100%', height: 'auto' }}>
                 <polygon points={bgPoints} fill="#f9fafb" stroke="#e5e7eb" strokeWidth="2" />
-                {/* 內部網格線 */}
                 {[0.33, 0.66].map((scale) => {
                     const p = report.radarData.map((_, i) => {
                         const angle = (Math.PI * 2 * i) / report.radarData.length - Math.PI / 2;
@@ -40,9 +52,7 @@ export default function RecordCardStep({ choices, onNext }: Props) {
                     }).join(' ');
                     return <polygon key={scale} points={p} fill="none" stroke="#e5e7eb" strokeWidth="1" />;
                 })}
-                {/* 數據區域 */}
                 <polygon points={points} fill="rgba(139, 92, 246, 0.4)" stroke="#8b5cf6" strokeWidth="2" />
-                {/* 頂點標籤 */}
                 {report.radarData.map((d, i) => {
                     const angle = (Math.PI * 2 * i) / report.radarData.length - Math.PI / 2;
                     const lx = cx + (r + 20) * Math.cos(angle);
@@ -60,8 +70,10 @@ export default function RecordCardStep({ choices, onNext }: Props) {
     return (
         <div style={wrap}>
             <div style={{ textAlign: 'center', marginBottom: 30 }}>
-                <h1 style={{ fontSize: 28, color: '#111827', marginBottom: 10 }}>你的專屬自我認識報告</h1>
-                <p style={{ color: '#6b7280', fontSize: 14 }}>此結果僅供自我認識參考，非心理診斷工具。</p>
+                <h1 style={{ fontSize: 28, color: endingInfo.color, marginBottom: 10 }}>
+                    {endingInfo.title}
+                </h1>
+                <p style={{ color: '#6b7280', fontSize: 14 }}>{endingInfo.desc}</p>
             </div>
 
             <div style={{ display: 'flex', gap: 20, flexWrap: 'wrap', justifyContent: 'center' }}>
@@ -75,17 +87,17 @@ export default function RecordCardStep({ choices, onNext }: Props) {
                 {/* 右側：情緒與壓力狀態 (長條圖) */}
                 <div style={card}>
                     <h2 style={cardTitle}>情緒與壓力狀態</h2>
-                    <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-around', height: 180, paddingTop: 20, borderBottom: '1px solid #e5e7eb' }}>
+                    <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-around', height: 180, paddingTop: 20, borderBottom: '1px solid #e5e7eb', width: '100%' }}>
                         {report.barData.map((d) => (
                             <div key={d.name} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: 60 }}>
-                                <div style={{ height: `${Math.max(10, (d.value / 100) * 150)}px`, width: 40, backgroundColor: '#6ee7b7', borderRadius: '4px 4px 0 0' }} />
+                                <div style={{ height: `${Math.max(4, (d.value / 100) * 150)}px`, width: 40, backgroundColor: '#6ee7b7', borderRadius: '4px 4px 0 0', transition: 'height 1s ease-out' }} />
                                 <span style={{ fontSize: 12, color: '#6b7280', marginTop: 8 }}>{d.name}</span>
                             </div>
                         ))}
                     </div>
                     <p style={{ marginTop: 20, fontSize: 14, color: '#4b5563', textAlign: 'center' }}>
                         你的主要特質：<br />
-                        <strong>{report.topTraits.join('、')}</strong>
+                        <strong>{report.topTraits.length > 0 ? report.topTraits.join('、') : '探索中'}</strong>
                     </p>
                 </div>
             </div>
@@ -93,26 +105,44 @@ export default function RecordCardStep({ choices, onNext }: Props) {
             {/* 詳細的日誌紀錄 */}
             <div style={{ ...card, marginTop: 20, width: '100%' }}>
                 <h3 style={{ ...cardTitle, fontSize: 16 }}>詳細逃脫日誌</h3>
-                <div style={{ display: 'grid', gap: 12 }}>
-                    {choices.map((c) => {
+                <div style={{ display: 'grid', gap: 12, width: '100%' }}>
+                    {choices.map((c, index) => {
                         const m = markers[c.marker];
-                        const scenario = scenarioMap.get(c.scenarioId);
-                        const option = scenario?.options.find((o) => o.id === c.optionId);
+                        const node = storyNodes[c.nodeId];
+                        const option = node?.options?.find((o) => o.id === c.optionId);
+
+                        if (!node) return null;
+
                         return (
-                            <div key={c.scenarioId} style={entry}>
+                            <div key={`${c.nodeId}-${index}`} style={entry}>
                                 <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                                    <span style={{ fontWeight: 'bold', color: '#374151' }}>{scenario?.title}</span>
-                                    {/* 這裡保留原本的標記顯示，讓日誌有詳細的行為紀錄 */}
-                                    <span style={{ color: m.color, fontWeight: 'bold' }}>{m.icon} {m.label}</span>
+                                    <span style={{ fontWeight: 'bold', color: '#374151' }}>
+                                        {node.title || `節點 ${c.nodeId}`}
+                                    </span>
+                                    <span style={{ color: m?.color || '#9ca3af', fontWeight: 'bold' }}>
+                                        {m?.icon} {m?.label}
+                                    </span>
                                 </div>
-                                <p style={{ margin: '4px 0 0', fontSize: 14, color: '#6b7280' }}>{option?.text}</p>
+                                <p style={{ margin: '4px 0 0', fontSize: 14, color: '#6b7280' }}>
+                                    {option?.text || '（未知的選擇）'}
+                                </p>
                             </div>
                         );
                     })}
                 </div>
             </div>
 
-            <button style={primaryBtn} onClick={onNext}>完成並儲存</button>
+            <button
+                style={{
+                    ...primaryBtn,
+                    opacity: saving ? 0.6 : 1,
+                    cursor: saving ? 'not-allowed' : 'pointer',
+                }}
+                onClick={onNext}
+                disabled={saving}
+            >
+                {saving ? '儲存中…' : '保存報告並回首頁'}
+            </button>
         </div>
     );
 }
