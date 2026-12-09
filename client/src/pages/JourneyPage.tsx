@@ -4,8 +4,9 @@ import { useNavigate } from 'react-router-dom'
 import { api } from '../api/client'
 import AnimalIsland from '../games/animalIsland/AnimalIsland'
 import MindEscape from '../games/mindEscape/MindEscape'
+import AiQuiz from '../games/aiQuiz/AiQuiz'
 
-type GameKey = 'animal' | 'mindEscape' | 'blank1' | 'blank2'
+type GameKey = 'animal' | 'mindEscape' | 'aiQuiz' | 'blank2'
 
 type GameSlot = {
     key: GameKey
@@ -15,7 +16,6 @@ type GameSlot = {
     icon?: string
 }
 
-// 目前可以玩「動物島求生」和「心理狀態密室逃脫」，其餘兩個先留白。
 const GAME_SLOTS: GameSlot[] = [
     {
         key: 'animal',
@@ -31,7 +31,13 @@ const GAME_SLOTS: GameSlot[] = [
         desc: '走過十個情境，看看自己的選擇地圖',
         icon: '🧩',
     },
-    { key: 'blank1', enabled: false },
+    {
+        key: 'aiQuiz',
+        enabled: true,
+        title: 'AI 心理小測驗',
+        desc: '與 AI 對話，探索專屬你的行為模式',
+        icon: '🧠',
+    },
     { key: 'blank2', enabled: false },
 ]
 
@@ -47,24 +53,21 @@ export default function JourneyPage() {
         try {
             let currentId = journeyId
 
-            // 第一次完成遊戲時才建立旅程
             if (!currentId) {
                 const res = await api.post('/journeys')
                 currentId = res.data.journeyId
                 setJourneyId(currentId)
             }
 
-            // 1. 儲存這次遊戲的完整結果
             await api.post(`/journeys/${currentId}/result`, {
                 gameType,
                 data,
             })
 
-            // 2. 立即完成旅程並產生報告，資料一次寫入 database
             await api.post(`/journeys/${currentId}/complete`)
 
             setCompleted((prev) => ({ ...prev, [gameKey]: true }))
-            setSelectedGame(null) // 完成後回到遊戲選擇介面
+            setSelectedGame(null)
         } catch (err) {
             alert('儲存失敗，請看 console')
             console.error(err)
@@ -73,33 +76,29 @@ export default function JourneyPage() {
         }
     }
 
-    // 遊戲進行中
-    if (selectedGame === 'animal' || selectedGame === 'mindEscape') {
+    if (selectedGame === 'animal' || selectedGame === 'mindEscape' || selectedGame === 'aiQuiz') {
         return (
             <div style={{ maxWidth: 800, margin: '50px auto', padding: 20 }}>
-                <button
-                    onClick={() => setSelectedGame(null)}
-                    disabled={saving}
-                    style={{ marginBottom: 16 }}
-                >
+                <button onClick={() => setSelectedGame(null)} disabled={saving} style={{ marginBottom: 16 }}>
                     ← 返回遊戲選擇
                 </button>
                 <hr />
                 {selectedGame === 'animal' && (
-                    <AnimalIsland
-                        onComplete={(d) => handleGameComplete('animal', 'animalIsland', d)}
-                    />
+                    <AnimalIsland onComplete={(d) => handleGameComplete('animal', 'animalIsland', d)} />
                 )}
                 {selectedGame === 'mindEscape' && (
-                    <MindEscape
-                        onComplete={(d) => handleGameComplete('mindEscape', 'mindEscape', d)}
+                    <MindEscape onComplete={(d) => handleGameComplete('mindEscape', 'mindEscape', d)} />
+                )}
+                {selectedGame === 'aiQuiz' && (
+                    <AiQuiz
+                        // 🌟 重點：只傳 payload.answers 陣列
+                        onComplete={(payload) => handleGameComplete('aiQuiz', 'aiQuiz', payload.answers)}
                     />
                 )}
             </div>
         )
     }
 
-    // 遊戲選擇介面
     return (
         <div style={{ maxWidth: 800, margin: '50px auto', padding: 20 }}>
             <h1 style={{ marginBottom: 8 }}>選擇一個遊戲</h1>

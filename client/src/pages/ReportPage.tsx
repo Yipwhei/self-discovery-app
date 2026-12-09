@@ -2,7 +2,10 @@
 import { useEffect, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { api } from '../api/client'
-import { Radar, RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts'
+import {
+    Radar, RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis,
+    BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer
+} from 'recharts'
 
 export default function ReportPage() {
     const { id } = useParams()
@@ -10,7 +13,6 @@ export default function ReportPage() {
     const [loading, setLoading] = useState(true)
 
     useEffect(() => {
-        // ✅ 改用專屬的單一旅程 API，不用抓全部再 filter
         api.get(`/journeys/${id}`)
             .then(res => {
                 setReport(res.data.report)
@@ -24,26 +26,30 @@ export default function ReportPage() {
     if (loading) return <div style={{ textAlign: 'center', marginTop: 50 }}>載入報告中...</div>
     if (!report) return <div style={{ textAlign: 'center', marginTop: 50, color: 'red' }}>找不到報告資料</div>
 
-    // ✅ 優先從 mindEscape 子物件讀取圖表數據，若無則往最外層找 (相容舊版結構)
-    const mindData = report.mindEscape || report
+    // ✅ 先看節點裡有沒有，沒有就看最外層
+    const dataSource = report.mindEscape || report.aiQuiz || report.animalIsland || report
 
-    const radarData = mindData.radarData || [
+    const radarData = dataSource.radarData || report.radarData || [
         { subject: '力量', A: 20 }, { subject: '安全感', A: 20 },
         { subject: '適應力', A: 20 }, { subject: '好奇心', A: 20 }, { subject: '思考力', A: 20 }
     ]
-    const barData = mindData.barData || [
+    const barData = dataSource.barData || report.barData || [
         { name: '情緒溫度', value: 50 }, { name: '壓力指數', value: 50 }
     ]
-    const summaryText = mindData.summaryText || report.summaryText || '狀態綜合評估'
-    const topTraitsText = report.topTraits?.length ? report.topTraits.join('、') : '未知'
+    const summaryText = dataSource.summaryText || report.summaryText || '狀態綜合評估'
+
+    // ✅ 特質文字
+    const topTraits = dataSource.topTraits || report.topTraits || []
+    const topTraitsText = topTraits.length ? topTraits.join('、') : '未知'
 
     return (
         <div style={{ maxWidth: 800, margin: '50px auto', padding: 20 }}>
             <h1>你的專屬自我認識報告</h1>
-            <p style={{ color: 'gray', fontSize: 14 }}>{report.disclaimer || '此結果僅供自我認識參考，非心理診斷工具。'}</p>
+            <p style={{ color: 'gray', fontSize: 14 }}>
+                {report.disclaimer || '此結果僅供自我認識參考，非心理診斷工具。'}
+            </p>
 
             <div style={{ display: 'flex', gap: 20, marginTop: 30, flexWrap: 'wrap' }}>
-                {/* 左側：五大特質雷達圖 */}
                 <div style={{ flex: 1, minWidth: 300, border: '1px solid #ccc', padding: 20, borderRadius: 8 }}>
                     <h3>五大特質傾向</h3>
                     <ResponsiveContainer width="100%" height={250}>
@@ -59,7 +65,6 @@ export default function ReportPage() {
                     </p>
                 </div>
 
-                {/* 右側：情緒與壓力狀態 */}
                 <div style={{ flex: 1, minWidth: 300, border: '1px solid #ccc', padding: 20, borderRadius: 8 }}>
                     <h3>情緒與壓力狀態</h3>
                     <ResponsiveContainer width="100%" height={250}>

@@ -11,13 +11,14 @@ type JourneyReport = {
     summaryText?: string
     animalIsland?: any
     mindEscape?: any
+    aiQuiz?: any // 加回型別定義
 }
 
 type Journey = {
     id: string
     status: string
     createdAt: string
-    results?: Record<string, any> | null  // ✅ 新增 results 欄位
+    results?: Record<string, any> | null
     report?: JourneyReport | null
 }
 
@@ -48,25 +49,28 @@ export default function HistoryPage() {
             )}
 
             {journeys.map(j => {
-                // ✅ 1. 判斷這次旅程包含了哪些遊戲 (相容新舊資料結構)
                 const hasAnimal = !!(j.report?.animalIsland || j.results?.animalIsland)
                 const hasMind = !!(j.report?.mindEscape || j.results?.mindEscape)
+                const hasAiQuiz = !!(j.report?.aiQuiz || j.results?.aiQuiz)
 
-                const games = []
+                const games: string[] = []
                 if (hasAnimal) games.push('動物島求生')
                 if (hasMind) games.push('心理狀態密室逃脫')
+                if (hasAiQuiz) games.push('AI 心理小測驗') // ✅ 修正：原本這裡會 ReferenceError
 
-                // 組合前綴，例如："[ 動物島求生 + 心理狀態密室逃脫 ] "
                 const gamePrefix = games.length > 0 ? `[ ${games.join(' + ')} ] ` : ''
 
-                // ✅ 2. 智慧判斷標題，並加上遊戲名稱
-                const title = j.report?.topTraits?.length
-                    ? `${gamePrefix}主要特質：${j.report.topTraits.join('、')}`
+                // ✅ 優先抓 report.topTraits，若無則抓 report.aiQuiz.topTraits
+                const traits = j.report?.topTraits?.length
+                    ? j.report.topTraits
+                    : (j.report?.aiQuiz?.topTraits ?? [])
+
+                const title = traits.length > 0
+                    ? `${gamePrefix}主要特質：${traits.join('、')}`
                     : j.report?.personality
                         ? `${gamePrefix}性格傾向：${j.report.personality}`
                         : `${gamePrefix}自我認識報告`
 
-                // ✅ 3. 組合副標題（MBTI 與 壓力）
                 const subtitle = [
                     j.report?.mbtiTendency && `MBTI: ${j.report.mbtiTendency.replace(/_/g, '?')}`,
                     j.report?.stressLevel && `壓力: ${j.report.stressLevel}`
