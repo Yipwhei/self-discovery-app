@@ -40,6 +40,14 @@ type GameResults = {
     mindEscape?: MindEscapeResult;
     elevatorButtons?: { choice: string };
     aiQuiz?: AiQuizPayload;
+    clutterRoom?: {
+        timeSpent: number;
+        placedCount: number;
+        topTraits?: string[];
+        summaryText?: string;
+        radarData?: RadarPoint[];
+        barData?: BarPoint[];
+    };
 };
 
 const ANIMAL_LABEL: Record<string, string> = {
@@ -139,6 +147,10 @@ export function generateReport(results: GameResults) {
         radarData = mind.radarData;
         barData = mind.barData;
         summaryText = mind.summaryText ?? '';
+    } else if (results.clutterRoom) {
+        summaryText = results.clutterRoom.summaryText || '你的整理風格報告';
+        radarData = results.clutterRoom.radarData;
+        barData = results.clutterRoom.barData;
     } else if (animal) {
         emotionScore = animal.emotionScore ?? 65;
         stressLevel = 'LOW';
@@ -179,7 +191,9 @@ export function generateReport(results: GameResults) {
 
     const topTraits = mind?.topTraits?.length
         ? mind.topTraits
-        : (aiQuizTopTraits.length > 0 ? aiQuizTopTraits : animalTopTraits);
+        : (results.clutterRoom?.topTraits?.length
+            ? results.clutterRoom.topTraits
+            : (aiQuizTopTraits.length > 0 ? aiQuizTopTraits : animalTopTraits));
 
     const personality = topTraits[0] ?? '未知';
 
@@ -208,6 +222,7 @@ export function generateReport(results: GameResults) {
 
         mindEscape: mind ? { ...mind } : undefined,
         animalIsland: animal ? { ...animal, topTraits: animalTopTraits } : undefined,
+        clutterRoom: results.clutterRoom ? { ...results.clutterRoom } : undefined,
 
         // 🌟 把 AI 的圖表與文字全部打包進 aiQuiz 節點，確保資料庫能查到
         aiQuiz: aiQuizAnswers.length > 0 ? {

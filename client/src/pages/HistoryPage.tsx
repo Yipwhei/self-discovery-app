@@ -11,7 +11,8 @@ type JourneyReport = {
     summaryText?: string
     animalIsland?: any
     mindEscape?: any
-    aiQuiz?: any // 加回型別定義
+    aiQuiz?: any
+    clutterRoom?: any // 🌟 補上這個型別
 }
 
 type Journey = {
@@ -52,18 +53,22 @@ export default function HistoryPage() {
                 const hasAnimal = !!(j.report?.animalIsland || j.results?.animalIsland)
                 const hasMind = !!(j.report?.mindEscape || j.results?.mindEscape)
                 const hasAiQuiz = !!(j.report?.aiQuiz || j.results?.aiQuiz)
+                // 🌟 正確宣告 hasClutter
+                const hasClutter = !!(j.report?.clutterRoom || j.results?.clutterRoom)
 
                 const games: string[] = []
                 if (hasAnimal) games.push('動物島求生')
                 if (hasMind) games.push('心理狀態密室逃脫')
-                if (hasAiQuiz) games.push('AI 心理小測驗') // ✅ 修正：原本這裡會 ReferenceError
+                if (hasAiQuiz) games.push('AI 心理小測驗')
+                // 🌟 加入亂中有序標籤
+                if (hasClutter) games.push('亂中有序')
 
                 const gamePrefix = games.length > 0 ? `[ ${games.join(' + ')} ] ` : ''
 
-                // ✅ 優先抓 report.topTraits，若無則抓 report.aiQuiz.topTraits
+                // 🌟 優先抓取 clutterRoom 的 topTraits
                 const traits = j.report?.topTraits?.length
                     ? j.report.topTraits
-                    : (j.report?.aiQuiz?.topTraits ?? [])
+                    : (j.report?.clutterRoom?.topTraits ?? j.report?.aiQuiz?.topTraits ?? [])
 
                 const title = traits.length > 0
                     ? `${gamePrefix}主要特質：${traits.join('、')}`

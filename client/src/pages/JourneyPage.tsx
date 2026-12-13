@@ -5,8 +5,9 @@ import { api } from '../api/client'
 import AnimalIsland from '../games/animalIsland/AnimalIsland'
 import MindEscape from '../games/mindEscape/MindEscape'
 import AiQuiz from '../games/aiQuiz/AiQuiz'
+import ClutterRoom from '../games/clutterRoom/ClutterRoom'
 
-type GameKey = 'animal' | 'mindEscape' | 'aiQuiz' | 'blank2'
+type GameKey = 'animal' | 'mindEscape' | 'aiQuiz' | 'clutterRoom'
 
 type GameSlot = {
     key: GameKey
@@ -20,7 +21,7 @@ const GAME_SLOTS: GameSlot[] = [
     { key: 'animal', enabled: true, title: '動物島求生', desc: '選出你最想一起生存的動物', icon: '🏝️' },
     { key: 'mindEscape', enabled: true, title: '心理狀態密室逃脫', desc: '走過十個情境，看看自己的選擇地圖', icon: '🧩' },
     { key: 'aiQuiz', enabled: true, title: 'AI 心理小測驗', desc: '與 AI 對話，探索專屬你的行為模式', icon: '🧠' },
-    { key: 'blank2', enabled: false },
+    { key: 'clutterRoom', enabled: true, title: '雜亂房間', desc: '整理你的思緒，找出關鍵物品', icon: '🧹' },
 ]
 
 export default function JourneyPage() {
@@ -40,8 +41,7 @@ export default function JourneyPage() {
         setSelectedGame(key)
     }
 
-    const handleGameComplete = async (gameKey: GameKey, gameType: string, data: any) => {
-        // 🌟 關鍵 2：重入保護
+    const handleGameComplete = async (gameKey: GameKey, gameType: string, data: any, stayOnPage = false) => {
         if (savingRef.current) return
         savingRef.current = true
         setSaving(true)
@@ -58,20 +58,23 @@ export default function JourneyPage() {
             await api.post(`/journeys/${currentId}/complete`)
 
             setCompleted(prev => ({ ...prev, [gameKey]: true }))
-            setSelectedGame(null)
+
+            // 🌟 關鍵修改：如果 stayOnPage 為 true，就不清空 selectedGame
+            if (!stayOnPage) {
+                setSelectedGame(null)
+            }
         } catch (err) {
             alert('儲存失敗，請看 console')
             console.error(err)
-            throw err           // 🌟 讓 Promise reject，MindEscape 才能重置 submittedRef
+            throw err
         } finally {
             savingRef.current = false
             setSaving(false)
-            // 🌟 關鍵 3：這趟結束，清空 journeyId，下次必建立新 journey
             setJourneyId(null)
         }
     }
 
-    if (selectedGame === 'animal' || selectedGame === 'mindEscape' || selectedGame === 'aiQuiz') {
+    if (selectedGame === 'animal' || selectedGame === 'mindEscape' || selectedGame === 'aiQuiz' || selectedGame === 'clutterRoom') {
         return (
             <div style={{ maxWidth: 800, margin: '50px auto', padding: 20 }}>
                 <button
@@ -90,6 +93,12 @@ export default function JourneyPage() {
                 )}
                 {selectedGame === 'aiQuiz' && (
                     <AiQuiz onComplete={(payload) => handleGameComplete('aiQuiz', 'aiQuiz', payload.answers)} />
+                )}
+                {selectedGame === 'clutterRoom' && (
+                    <ClutterRoom
+                        onComplete={(d) => handleGameComplete('clutterRoom', 'clutterRoom', d, true)}
+                        onExit={() => setSelectedGame(null)} // 🌟 修改這裡：返回 JourneyPage
+                    />
                 )}
             </div>
         )

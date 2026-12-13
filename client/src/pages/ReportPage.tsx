@@ -27,7 +27,7 @@ export default function ReportPage() {
     if (!report) return <div style={{ textAlign: 'center', marginTop: 50, color: 'red' }}>找不到報告資料</div>
 
     // ✅ 先看節點裡有沒有，沒有就看最外層
-    const dataSource = report.mindEscape || report.aiQuiz || report.animalIsland || report
+    const dataSource = report.mindEscape || report.aiQuiz || report.animalIsland || report.clutterRoom || report
 
     const radarData = dataSource.radarData || report.radarData || [
         { subject: '力量', A: 20 }, { subject: '安全感', A: 20 },
