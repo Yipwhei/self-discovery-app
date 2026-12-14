@@ -33,6 +33,7 @@ router.post('/register', async (req: Request, res: Response) => {
                 role: role as Role,
                 // 老師需審批，學生立即可用
                 status: role === 'TEACHER' ? UserStatus.PENDING : UserStatus.ACTIVE,
+                unlockedItems: [],
             },
             select: { id: true, nickname: true, role: true, status: true },
         })
@@ -79,6 +80,7 @@ router.post(
                     password: hashed,
                     role: role as Role,
                     status: UserStatus.ACTIVE, // Admin 建立的一律直接啟用
+                    unlockedItems: [],
                 },
                 select: { id: true, nickname: true, role: true, status: true },
             })

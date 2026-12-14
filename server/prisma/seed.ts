@@ -28,6 +28,7 @@ async function main() {
             password: hash,
             role: 'STUDENT',
             classId: demoClass.id,
+            unlockedItems: [],
         },
     })
 
@@ -40,6 +41,7 @@ async function main() {
             nickname: '王老師',
             password: hash,
             role: 'TEACHER',
+            unlockedItems: [],
         },
     })
 
@@ -52,6 +54,7 @@ async function main() {
             nickname: '系統管理員',
             password: hash,
             role: 'ADMIN',
+            unlockedItems: [],
         },
     })
 

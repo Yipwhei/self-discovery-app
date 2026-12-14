@@ -36,6 +36,7 @@ const primaryBtn: CSSProperties = {
     color: '#fff',
     fontSize: '15px',
     cursor: 'pointer',
+    transition: 'all 0.2s',
 };
 
 const ghostBtn: CSSProperties = {
@@ -75,6 +76,7 @@ export default function AiQuiz({ onComplete }: AiQuizProps) {
     const [selected, setSelected] = useState<number | null>(null);
     const [regenerating, setRegenerating] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    const [isSaving, setIsSaving] = useState(false); // 🌟 新增：控制儲存狀態
 
     const isFetching = useRef(false);
 
@@ -147,12 +149,10 @@ export default function AiQuiz({ onComplete }: AiQuizProps) {
         if (!currentQuestion || selected === null) return;
 
         const selectedOption = currentQuestion.options[selected];
-        // 👇 提取中括號內的特質，並將文字剝離
         const match = selectedOption.match(/^\[([^\]]+)\]\s*(.*)$/);
         let trait = match ? match[1] : '';
         const text = match ? match[2] : selectedOption;
 
-        // 如果 AI 亂給特質，做個防呆
         const validTraits = ['力量', '適應力', '思考力', '安全感', '好奇心'];
         if (!validTraits.includes(trait)) {
             trait = validTraits[Math.floor(Math.random() * validTraits.length)];
@@ -160,20 +160,16 @@ export default function AiQuiz({ onComplete }: AiQuizProps) {
 
         const record: AnswerRecord = {
             question: currentQuestion.question,
-            chosen: text, // 顯示純文字
-            trait: trait, // 存下特質
+            chosen: text,
+            trait: trait,
         };
         const nextAnswers = [...answers, record];
         setAnswers(nextAnswers);
         setSelected(null);
 
-        // 👇 最後一題，直接呼叫本地計算
         if (nextAnswers.length >= TOTAL_QUESTIONS) {
             setPhase('evaluating');
-            // ❌ 移除這行：onComplete?.(nextAnswers); 
-            // 讓使用者看完報告再呼叫
 
-            // 用 setTimeout 模擬 0.8 秒的「分析中」動畫，提昇體驗
             setTimeout(() => {
                 const result = calculateResult(nextAnswers);
                 setEvaluation(result);
@@ -182,7 +178,6 @@ export default function AiQuiz({ onComplete }: AiQuizProps) {
             return;
         }
 
-        // 從佇列拿題目
         if (queue.length > 0) {
             const [nextQ, ...rest] = queue;
             setCurrentQuestion(nextQ);
@@ -198,6 +193,14 @@ export default function AiQuiz({ onComplete }: AiQuizProps) {
             }).then(q => setCurrentQuestion(q))
                 .catch(() => setError('題目載入失敗，請重試。'))
                 .finally(() => isFetching.current = false);
+        }
+    };
+
+    // 🌟 新增：處理完成與儲存的點擊
+    const handleFinish = () => {
+        if (evaluation) {
+            setIsSaving(true);
+            onComplete?.({ answers, evaluation });
         }
     };
 
@@ -242,12 +245,10 @@ export default function AiQuiz({ onComplete }: AiQuizProps) {
     }
 
     if (phase === 'result' && evaluation) {
-        // 繪製 SVG 雷達圖的參數
         const center = 100;
         const radius = 70;
         const traits = ['力量', '適應力', '思考力', '安全感', '好奇心'] as const;
 
-        // 計算五邊形頂點
         const getPoint = (index: number, scale: number) => {
             const angle = (Math.PI * 2 * index) / 5 - Math.PI / 2;
             return {
@@ -275,7 +276,6 @@ export default function AiQuiz({ onComplete }: AiQuizProps) {
                         <h3 style={{ margin: '0 0 16px', fontSize: '16px' }}>五大特質傾向</h3>
                         <div style={{ display: 'flex', justifyContent: 'center' }}>
                             <svg width="200" height="200" viewBox="0 0 200 200">
-                                {/* 背景網格 */}
                                 {[0.2, 0.4, 0.6, 0.8, 1].map(scale => (
                                     <polygon
                                         key={scale}
@@ -286,7 +286,6 @@ export default function AiQuiz({ onComplete }: AiQuizProps) {
                                         fill="none" stroke="#e5e7eb" strokeWidth="1"
                                     />
                                 ))}
-                                {/* 軸線與標籤 */}
                                 {traits.map((t, i) => {
                                     const p = getPoint(i, 1.2);
                                     const textAnchor = i === 0 ? 'middle' : i === 1 || i === 2 ? 'start' : 'end';
@@ -297,7 +296,6 @@ export default function AiQuiz({ onComplete }: AiQuizProps) {
                                         </g>
                                     );
                                 })}
-                                {/* 資料圖層 */}
                                 <polygon points={polygonStr} fill="rgba(79, 70, 229, 0.4)" stroke="#4f46e5" strokeWidth="2" />
                             </svg>
                         </div>
@@ -329,19 +327,40 @@ export default function AiQuiz({ onComplete }: AiQuizProps) {
                     </div>
                 </div>
 
-                <div style={{ textAlign: 'center', marginTop: '32px', display: 'flex', justifyContent: 'center', gap: '12px' }}>
-                    <button style={ghostBtn} onClick={handleStart}>
+                {/* 🌟 新增：獎勵提示區塊 */}
+                <div style={{
+                    marginTop: '30px',
+                    padding: '16px',
+                    background: '#FFF8DC',
+                    border: '2px dashed #FFD700',
+                    borderRadius: '12px',
+                    textAlign: 'center',
+                    maxWidth: '400px',
+                    margin: '30px auto'
+                }}>
+                    <h3 style={{ margin: '0 0 8px 0', color: '#B8860B', fontSize: '18px' }}>
+                        🎉 恭喜完成測驗！
+                    </h3>
+                    <p style={{ margin: 0, color: '#6b7280', fontSize: '14px' }}>
+                        你獲得了 <strong style={{ color: '#FF9800', fontSize: '18px' }}>2 顆星 🌟</strong><br />
+                        可以前往「星星商店」佈置你的頭像與勳章。
+                    </p>
+                </div>
+
+                <div style={{ textAlign: 'center', marginTop: '20px', display: 'flex', justifyContent: 'center', gap: '12px' }}>
+                    <button style={ghostBtn} onClick={handleStart} disabled={isSaving}>
                         再測一次
                     </button>
                     <button
-                        style={primaryBtn}
-                        onClick={() => {
-                            if (evaluation) {
-                                onComplete?.({ answers, evaluation });
-                            }
+                        style={{
+                            ...primaryBtn,
+                            backgroundColor: isSaving ? '#9ca3af' : '#4f46e5',
+                            cursor: isSaving ? 'not-allowed' : 'pointer'
                         }}
+                        onClick={handleFinish}
+                        disabled={isSaving}
                     >
-                        完成並返回
+                        {isSaving ? '正在保存你的專屬獎勵...' : '完成並返回'}
                     </button>
                 </div>
             </div>
@@ -362,7 +381,6 @@ export default function AiQuiz({ onComplete }: AiQuizProps) {
             <h3 style={{ margin: '0 0 20px', lineHeight: 1.6, fontSize: '18px' }}>{currentQuestion?.question}</h3>
 
             <div>
-                {/* 👇 渲染選項時，去除中括號的標籤，只顯示純文字 */}
                 {currentQuestion?.options.map((opt, i) => {
                     const displayText = opt.replace(/^\[[^\]]+\]\s*/, '');
                     return (

@@ -132,16 +132,38 @@ export default function RecordCardStep({ choices, endingId, onNext, saving = fal
                 </div>
             </div>
 
+            {/* 🌟 新增：獎勵提示區塊 */}
+            <div style={{
+                marginTop: 30,
+                padding: 16,
+                background: '#FFF8DC',
+                border: '2px dashed #FFD700',
+                borderRadius: 12,
+                textAlign: 'center',
+                maxWidth: 400,
+                margin: '30px auto'
+            }}>
+                <h3 style={{ margin: '0 0 8px 0', color: '#B8860B', fontSize: 18 }}>
+                    🎉 恭喜完成測驗！
+                </h3>
+                <p style={{ margin: 0, color: '#6b7280', fontSize: 14 }}>
+                    你獲得了 <strong style={{ color: '#FF9800', fontSize: 18 }}>2 顆星 🌟</strong><br />
+                    可以前往「星星商店」佈置你的頭像與勳章。
+                </p>
+            </div>
+
+            {/* 修改按鈕文字，讓儲存時的狀態更清楚 */}
             <button
                 style={{
                     ...primaryBtn,
                     opacity: saving ? 0.6 : 1,
                     cursor: saving ? 'not-allowed' : 'pointer',
+                    background: saving ? '#9ca3af' : '#4f46e5', // 儲存中變灰色
                 }}
                 onClick={onNext}
                 disabled={saving}
             >
-                {saving ? '儲存中…' : '保存報告並回首頁'}
+                {saving ? '正在保存你的專屬獎勵...' : '保存報告並回首頁'}
             </button>
         </div>
     );
@@ -152,4 +174,4 @@ const card: React.CSSProperties = { flex: 1, minWidth: 300, background: '#fff', 
 const cardTitle: React.CSSProperties = { fontSize: 18, fontWeight: 'bold', marginBottom: 20, color: '#111827', alignSelf: 'flex-start' };
 const summaryText: React.CSSProperties = { marginTop: 20, fontSize: 15, fontWeight: 'bold', color: '#4f46e5', textAlign: 'center' };
 const entry: React.CSSProperties = { padding: '12px', background: '#f9fafb', borderRadius: 8, border: '1px solid #f3f4f6' };
-const primaryBtn: React.CSSProperties = { width: '100%', maxWidth: 300, display: 'block', margin: '30px auto 0', padding: '14px 0', fontSize: 16, fontWeight: 'bold', color: '#fff', background: '#4f46e5', border: 'none', borderRadius: 12, cursor: 'pointer' };
+const primaryBtn: React.CSSProperties = { width: '100%', maxWidth: 300, display: 'block', margin: '30px auto 0', padding: '14px 0', fontSize: 16, fontWeight: 'bold', color: '#fff', border: 'none', borderRadius: 12, cursor: 'pointer', transition: 'all 0.2s' };

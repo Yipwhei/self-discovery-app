@@ -2,6 +2,7 @@
 import { useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api } from '../api/client'
+import { useUser } from '../context/UserContext'
 import AnimalIsland from '../games/animalIsland/AnimalIsland'
 import MindEscape from '../games/mindEscape/MindEscape'
 import AiQuiz from '../games/aiQuiz/AiQuiz'
@@ -24,17 +25,29 @@ const GAME_SLOTS: GameSlot[] = [
     { key: 'clutterRoom', enabled: true, title: '雜亂房間', desc: '整理你的思緒，找出關鍵物品', icon: '🧹' },
 ]
 
+// 🌟 定義頭像與勳章的對應表
+const AVATAR_ICONS: Record<string, string> = {
+    avatar_cat: '🐱',
+    avatar_dog: '🐶',
+    avatar_hero: '🦸',
+}
+const BADGE_ICONS: Record<string, string> = {
+    badge_star: '⭐',
+    badge_crown: '👑',
+}
+
 export default function JourneyPage() {
     const navigate = useNavigate()
+    // 🌟 取得星星、頭像與勳章
+    const { stars, equippedAvatar, equippedBadge, addStars, refreshProfile } = useUser()
+
     const [selectedGame, setSelectedGame] = useState<GameKey | null>(null)
     const [journeyId, setJourneyId] = useState<string | null>(null)
     const [completed, setCompleted] = useState<Partial<Record<GameKey, boolean>>>({})
     const [saving, setSaving] = useState(false)
 
-    // 🌟 用 ref 做同步鎖，避免 state 非同步導致連點穿透
     const savingRef = useRef(false)
 
-    // 🌟 關鍵 1：每次開始新遊戲，先清空 journeyId
     const startGame = (key: GameKey) => {
         if (savingRef.current) return
         setJourneyId(null)
@@ -59,7 +72,9 @@ export default function JourneyPage() {
 
             setCompleted(prev => ({ ...prev, [gameKey]: true }))
 
-            // 🌟 關鍵修改：如果 stayOnPage 為 true，就不清空 selectedGame
+            addStars(2)
+            await refreshProfile()
+
             if (!stayOnPage) {
                 setSelectedGame(null)
             }
@@ -97,7 +112,7 @@ export default function JourneyPage() {
                 {selectedGame === 'clutterRoom' && (
                     <ClutterRoom
                         onComplete={(d) => handleGameComplete('clutterRoom', 'clutterRoom', d, true)}
-                        onExit={() => setSelectedGame(null)} // 🌟 修改這裡：返回 JourneyPage
+                        onExit={() => setSelectedGame(null)}
                     />
                 )}
             </div>
@@ -106,26 +121,110 @@ export default function JourneyPage() {
 
     return (
         <div style={{ maxWidth: 800, margin: '50px auto', padding: 20 }}>
-            <h1 style={{ marginBottom: 8 }}>選擇一個遊戲</h1>
-            <p style={{ color: '#666', marginTop: 0 }}>完成遊戲後會回到這裡，可以再選其他遊戲。</p>
+            {/* 頂部區塊 */}
+            <div style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                background: '#f8f9fa',
+                padding: '15px 20px',
+                borderRadius: 8,
+                marginBottom: 24,
+                border: '1px solid #e9ecef'
+            }}>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 16, marginTop: 24 }}>
+                {/* 🌟 左側：頭像 + 勳章 + 標題 */}
+                <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+
+                    {/* 頭像與勳章 (分開顯示) */}
+                    <div style={{ display: 'flex', gap: 8 }}>
+                        <div style={{
+                            width: 50, height: 50, borderRadius: '50%', backgroundColor: '#fff',
+                            display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 28,
+                            border: '2px solid #ddd', boxShadow: '0 2px 4px rgba(0,0,0,0.05)'
+                        }}>
+                            {equippedAvatar ? AVATAR_ICONS[equippedAvatar] || '👤' : '👤'}
+                        </div>
+                        <div style={{
+                            width: 50, height: 50, borderRadius: '50%', backgroundColor: '#FFF8DC',
+                            display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 28,
+                            border: '2px solid #FFD700', boxShadow: '0 2px 4px rgba(0,0,0,0.05)'
+                        }}>
+                            {equippedBadge ? BADGE_ICONS[equippedBadge] || '🎖️' : '🎖️'}
+                        </div>
+                    </div>
+
+                    {/* 標題區 */}
+                    <div>
+                        <h1 style={{ margin: 0, fontSize: 24 }}>選擇一個遊戲</h1>
+                        <p style={{ color: '#666', margin: '4px 0 0 0', fontSize: 13 }}>
+                            完成遊戲後會回到這裡，可以再選其他遊戲。
+                        </p>
+                    </div>
+                </div>
+
+                {/* 🌟 右側：星星數量 + 商店按鈕 */}
+                <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                    {/* 星星數量 */}
+                    <div style={{
+                        fontSize: 18,
+                        fontWeight: 'bold',
+                        color: '#B8860B',
+                        background: '#FFF8DC',
+                        padding: '8px 16px',
+                        borderRadius: 20,
+                        border: '2px solid #FFD700',
+                        whiteSpace: 'nowrap'
+                    }}>
+                        🌟 {stars} 顆星
+                    </div>
+                    {/* 商店按鈕 */}
+                    <button
+                        onClick={() => navigate('/shop')}
+                        style={{
+                            padding: '10px 16px',
+                            background: '#FF9800',
+                            color: '#fff',
+                            border: 'none',
+                            borderRadius: 8,
+                            cursor: 'pointer',
+                            fontWeight: 'bold',
+                            boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
+                            whiteSpace: 'nowrap'
+                        }}
+                    >
+                        前往星星商店 🛒
+                    </button>
+                </div>
+            </div>
+
+            {/* 遊戲卡片列表 */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 16 }}>
                 {GAME_SLOTS.map((slot) =>
                     slot.enabled ? (
                         <button
                             key={slot.key}
-                            onClick={() => startGame(slot.key)}   // 🌟 改用 startGame
+                            onClick={() => startGame(slot.key)}
                             style={{
                                 textAlign: 'left', padding: 20, minHeight: 150,
                                 borderRadius: 12, border: '2px solid #4CAF50',
                                 background: '#fff', cursor: 'pointer',
+                                transition: 'transform 0.2s, boxShadow 0.2s',
+                            }}
+                            onMouseEnter={(e) => {
+                                e.currentTarget.style.transform = 'translateY(-2px)';
+                                e.currentTarget.style.boxShadow = '0 4px 12px rgba(76, 175, 80, 0.2)';
+                            }}
+                            onMouseLeave={(e) => {
+                                e.currentTarget.style.transform = 'translateY(0)';
+                                e.currentTarget.style.boxShadow = 'none';
                             }}
                         >
                             <div style={{ fontSize: 32 }}>{slot.icon}</div>
                             <div style={{ fontSize: 18, fontWeight: 'bold', marginTop: 8 }}>{slot.title}</div>
                             <div style={{ fontSize: 13, color: '#666', marginTop: 4 }}>{slot.desc}</div>
                             {completed[slot.key] && (
-                                <div style={{ fontSize: 13, color: '#4CAF50', marginTop: 8 }}>✅ 已完成</div>
+                                <div style={{ fontSize: 13, color: '#4CAF50', marginTop: 8, fontWeight: 'bold' }}>✅ 已完成 (+2🌟)</div>
                             )}
                         </button>
                     ) : (
@@ -134,8 +233,13 @@ export default function JourneyPage() {
                     )
                 )}
             </div>
-            <div style={{ marginTop: 32 }}>
-                <button onClick={() => navigate('/')} style={{ padding: '10px 20px', cursor: 'pointer' }}>← 返回</button>
+            <div style={{ marginTop: 32, display: 'flex', justifyContent: 'center' }}>
+                <button
+                    onClick={() => navigate('/')}
+                    style={{ padding: '10px 24px', cursor: 'pointer', fontSize: 16 }}
+                >
+                    ← 返回首頁
+                </button>
             </div>
         </div>
     )

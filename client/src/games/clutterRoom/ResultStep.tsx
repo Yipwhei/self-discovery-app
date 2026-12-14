@@ -1,4 +1,5 @@
-import React from 'react';
+// client/src/games/clutterRoom/steps/ResultStep.tsx
+import React, { useState } from 'react'; // 🌟 引入 useState
 import type { RoomItem, ActionLog } from './types';
 
 interface Props {
@@ -10,6 +11,8 @@ interface Props {
 }
 
 export const ResultStep: React.FC<Props> = ({ items, logs, timeSpent, onRestart, onExit }) => {
+    const [isSaving, setIsSaving] = useState(false); // 🌟 新增儲存狀態
+
     const placedCount = items.filter(i => i.isPlaced).length;
     const totalItems = items.length;
     const totalMoves = logs.length;
@@ -53,6 +56,14 @@ export const ResultStep: React.FC<Props> = ({ items, logs, timeSpent, onRestart,
     };
 
     const dataPolygon = points.map((score, i) => getPoint(score, i)).join(' ');
+
+    // 🌟 處理點擊儲存
+    const handleExit = () => {
+        if (onExit) {
+            setIsSaving(true);
+            onExit();
+        }
+    };
 
     return (
         <div style={{ textAlign: 'center', padding: '20px', maxWidth: '800px', margin: '0 auto' }}>
@@ -129,19 +140,51 @@ export const ResultStep: React.FC<Props> = ({ items, logs, timeSpent, onRestart,
             </div>
 
             <p style={{ fontSize: '12px', color: '#999', marginBottom: '20px' }}>* 本測試僅供自我覺察，不代表醫療診斷。</p>
+
+            {/* 🌟 新增：獎勵提示區塊 */}
+            <div style={{
+                padding: '16px',
+                background: '#FFF8DC',
+                border: '2px dashed #FFD700',
+                borderRadius: '12px',
+                textAlign: 'center',
+                maxWidth: '400px',
+                margin: '0 auto 30px auto'
+            }}>
+                <h3 style={{ margin: '0 0 8px 0', color: '#B8860B', fontSize: '18px' }}>
+                    🎉 恭喜完成測驗！
+                </h3>
+                <p style={{ margin: 0, color: '#6b7280', fontSize: '14px' }}>
+                    你獲得了 <strong style={{ color: '#FF9800', fontSize: '18px' }}>2 顆星 🌟</strong><br />
+                    可以前往「星星商店」佈置你的頭像與勳章。
+                </p>
+            </div>
+
             <div style={{ display: 'flex', gap: '16px', justifyContent: 'center' }}>
                 <button
                     onClick={onRestart}
-                    style={{ padding: '12px 32px', fontSize: '16px', backgroundColor: '#f3f4f6', color: '#4b5563', border: '1px solid #d1d5db', borderRadius: '8px', cursor: 'pointer' }}
+                    disabled={isSaving}
+                    style={{ padding: '12px 32px', fontSize: '16px', backgroundColor: '#f3f4f6', color: '#4b5563', border: '1px solid #d1d5db', borderRadius: '8px', cursor: isSaving ? 'not-allowed' : 'pointer' }}
                 >
                     重新體驗
                 </button>
                 {onExit && (
                     <button
-                        onClick={onExit}
-                        style={{ padding: '12px 32px', fontSize: '16px', backgroundColor: '#4f46e5', color: 'white', border: 'none', borderRadius: '8px', cursor: 'pointer', boxShadow: '0 4px 6px rgba(79, 70, 229, 0.2)' }}
+                        onClick={handleExit}
+                        disabled={isSaving}
+                        style={{
+                            padding: '12px 32px',
+                            fontSize: '16px',
+                            backgroundColor: isSaving ? '#9ca3af' : '#4f46e5',
+                            color: 'white',
+                            border: 'none',
+                            borderRadius: '8px',
+                            cursor: isSaving ? 'not-allowed' : 'pointer',
+                            boxShadow: isSaving ? 'none' : '0 4px 6px rgba(79, 70, 229, 0.2)',
+                            transition: 'all 0.2s'
+                        }}
                     >
-                        保存報告並回首頁
+                        {isSaving ? '正在保存你的專屬獎勵...' : '保存報告並回首頁'}
                     </button>
                 )}
             </div>

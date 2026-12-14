@@ -24,7 +24,11 @@ app.post('/api/auth/login', async (req: Request, res: Response) => {
         return res.status(400).json({ message: '請提供 nickname 與 password' })
     }
 
-    const user = await prisma.user.findUnique({ where: { nickname } })
+    // 只取登入需要的欄位，避免讀取 Json 欄位（unlockedItems）時因舊資料格式錯誤而整段失敗
+    const user = await prisma.user.findUnique({
+        where: { nickname },
+        select: { id: true, nickname: true, password: true, role: true, status: true },
+    })
     if (!user) {
         return res.status(401).json({ message: '帳號或密碼錯誤' })
     }
@@ -61,9 +65,61 @@ app.post('/api/auth/login', async (req: Request, res: Response) => {
 app.get('/api/me', authenticate, async (req: AuthRequest, res: Response) => {
     const user = await prisma.user.findUnique({
         where: { id: req.user!.id },
-        select: { id: true, nickname: true, role: true, status: true, classId: true },
+        select: {
+            id: true, nickname: true, role: true, status: true, classId: true,
+            stars: true, unlockedItems: true, equippedAvatar: true, equippedBadge: true // 🌟 新增
+        },
     })
     res.json(user)
+})
+
+// 2. 🌟 新增：購買裝飾品 API
+app.post('/api/users/buy', authenticate, async (req: AuthRequest, res: Response) => {
+    const { itemId, price } = req.body
+    if (!itemId || typeof price !== 'number') {
+        return res.status(400).json({ message: '參數錯誤' })
+    }
+
+    try {
+        const user = await prisma.user.findUnique({ where: { id: req.user!.id } })
+        if (!user) return res.status(404).json({ message: '找不到使用者' })
+        if (user.stars < price) return res.status(400).json({ message: '星星不足' })
+
+        const items = (user.unlockedItems as string[]) || []
+        if (items.includes(itemId)) return res.status(400).json({ message: '已擁有此物品' })
+
+        const updated = await prisma.user.update({
+            where: { id: user.id },
+            data: {
+                stars: { decrement: price },
+                unlockedItems: [...items, itemId]
+            },
+            select: { stars: true, unlockedItems: true }
+        })
+        res.json({ message: '購買成功', user: updated })
+    } catch (error) {
+        res.status(500).json({ message: '購買失敗' })
+    }
+})
+
+// 3. 🌟 新增：裝備裝飾品 API
+app.post('/api/users/equip', authenticate, async (req: AuthRequest, res: Response) => {
+    const { type, itemId } = req.body // type: 'avatar' | 'badge'
+    if (!['avatar', 'badge'].includes(type) || !itemId) {
+        return res.status(400).json({ message: '參數錯誤' })
+    }
+
+    try {
+        const data = type === 'avatar' ? { equippedAvatar: itemId } : { equippedBadge: itemId }
+        const updated = await prisma.user.update({
+            where: { id: req.user!.id },
+            data,
+            select: { equippedAvatar: true, equippedBadge: true }
+        })
+        res.json({ message: '裝備成功', user: updated })
+    } catch (error) {
+        res.status(500).json({ message: '裝備失敗' })
+    }
 })
 
 // --- 修改自己的帳號資料（暱稱 / 密碼）---

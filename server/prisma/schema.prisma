@@ -37,6 +37,10 @@ model User {
   taughtClasses Class[]   @relation("TeacherClass")
   journeys      Journey[]
   createdAt DateTime @default(now())
+  stars          Int      @default(0)       // 擁有的星星數
+  unlockedItems  Json     @default(dbgenerated("'[]'"))    // 已解鎖的裝飾品 ID 陣列 (如 ["avatar_cat", "badge_star"])
+  equippedAvatar String?                    // 目前裝備的頭像 ID
+  equippedBadge  String?                    // 目前裝備的勳章 ID
 }
 
 model Class {
@@ -52,7 +56,7 @@ model Journey {
   userId    String
   user      User     @relation(fields: [userId], references: [id])
   status    String   @default("IN_PROGRESS") // IN_PROGRESS / COMPLETED
-  results   Json     @default("{}")          // 存放各遊戲的輸入
+  results   Json     @default(dbgenerated("'{}'"))          // 存放各遊戲的輸入
   report    Json?                            // 生成的分析報告
   createdAt DateTime @default(now())
 }
